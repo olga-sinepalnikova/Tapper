@@ -18,7 +18,7 @@ Because I want to document what problems I had, what solutions I considered, whi
 **1:** Store the number of clicks on the client side and synchronize with the server every 3-4 seconds. This brings the load down to ~30 requests/s.
 
 **2:** Ask the user to move the earned coins to a stash manually.
-
+HateEveryone@2
 I chose **solution 1**: it's better UX, since there are no manual steps.
 
 ## Cheating
