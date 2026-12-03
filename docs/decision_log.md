@@ -36,7 +36,7 @@ Cap the coins a batch can earn at `(max user speed + upgrades + passives) × ela
 The user loses the connection right in the middle of synchronization.
 
 ### Problem
-We can lose the coins the user earned in that moment.
+We can lose the coins the user earned at that moment.
 
 ### Solution
 A batch that has been sent is **frozen**. New clicks go into a new batch. The old batch is retried with the same UUID until it succeeds.
@@ -54,3 +54,9 @@ The user is credited with the same coins several times.
 **2:** Every batch gets a UUID, which the server stores with a TTL of 24 hours (enough for a clicker). The server deduplicates received batches. This also handles multiple devices.
 
 I chose **solution 2**. The trade-off: it costs storage and has a 24-hour window (a retry after the TTL would be counted twice), but it works across devices.
+
+### DB library: sqlx + pgx driver
+- **Context**: shop prototype, PostgreSQL, raw SQL preferred
+- **Decision**: sqlx on top of pgx (stdlib mode)
+- **Why**: thin over database/sql, scans rows into structs, easy to leave
+- **Rejected**: GORM (hides SQL), sqlc (extra codegen step for now)
