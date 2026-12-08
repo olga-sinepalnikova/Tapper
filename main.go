@@ -1,10 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 	"sync"
 	"tapper/coins"
@@ -17,25 +18,32 @@ import (
 var mx = sync.Mutex{}
 
 func main() {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelDebug,
+	}))
+
 	// dsn is stored in a privates.go which won't be pushed in repo
 	// somewhat like vault for now
 	db := sqlx.MustConnect("postgres", dsn)
-	batchHandler := coins.NewBatchHandler(db)
+	batchHandler := coins.NewBatchHandler(db, logger)
+	shopHandler := shop.NewHandler(db, logger)
+
+	logger.Info("Connection to DB is successful")
 
 	helloHandler := func(w http.ResponseWriter, req *http.Request) {
 		io.WriteString(w, "Hello, world!\n")
 	}
 
-	http.HandleFunc("/hello", helloHandler)
+	http.HandleFunc("/", helloHandler)
 
 	http.HandleFunc("POST /batch/send", batchHandler.SendBatch)
 	http.HandleFunc("/coin/add", AddCoin)
 	http.HandleFunc("/coin/get", GetCoins)
 
-	http.HandleFunc("/shop/open", shop.Open)
-	http.HandleFunc("/shop/buy/{item_id}", shop.BuyItem)
+	http.HandleFunc("/shop/open", shopHandler.Open)
+	http.HandleFunc("/shop/buy/{item_id}", shopHandler.BuyItem)
 
-	fmt.Println("Site runs on http://127.0.0.1:8080")
+	logger.Info("Site runs on http://127.0.0.1:8080")
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
 

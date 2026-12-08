@@ -1,6 +1,7 @@
 package coins
 
 import (
+	"log/slog"
 	"uuid"
 
 	"github.com/jmoiron/sqlx"
@@ -13,9 +14,13 @@ type Batch struct {
 }
 
 type BatchHandler struct {
-	db *sqlx.DB
+	db     *sqlx.DB
+	logger *slog.Logger
 }
 
-func NewBatchHandler(db *sqlx.DB) *BatchHandler {
-	return &BatchHandler{db: db}
+func NewBatchHandler(db *sqlx.DB, l *slog.Logger) *BatchHandler {
+	return &BatchHandler{
+		db:     db,
+		logger: l,
+	}
 }

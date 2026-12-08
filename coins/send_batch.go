@@ -2,7 +2,6 @@ package coins
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -15,14 +14,14 @@ func (bh *BatchHandler) SendBatch(w http.ResponseWriter, req *http.Request) {
 
 	var batch = Batch{}
 	if err := json.NewDecoder(req.Body).Decode(&batch); err != nil {
-		fmt.Println(err)
+		bh.logger.Error("Error decoding JSON", "error", err)
 		return
 	}
-	fmt.Println(batch)
+	bh.logger.Debug("SendBatch", "body", batch)
 
 	var existingBatch []int
 	if err := bh.db.Select(&existingBatch, "SELECT Count(*) FROM batches_history WHERE idempotency_key=$1", batch.IdempotencyKey); err != nil {
-		fmt.Println("error on SELECT", err)
+		bh.logger.Error("Error executing SELECT", "error", err)
 		return
 	}
 
@@ -36,13 +35,19 @@ func (bh *BatchHandler) SendBatch(w http.ResponseWriter, req *http.Request) {
 		"INSERT INTO batches_history (coins_amount, user_id, updated_at, idempotency_key) VALUES ($1, $2, $3, $4)",
 		batch.CoinsAmount, batch.UserId, time.Now(), batch.IdempotencyKey,
 	)
-
 	if err != nil {
-		fmt.Println("error on INSERT: ", err)
+		bh.logger.Error("Error executing INSERT", "error", err)
 		return
 	}
 
 	// TODO: find latest updated time, count how many seconds passed and multiply it by each item and each CPS
 
-	// TODO: update wallet with specific user
+	_, err = bh.db.Exec(
+		"UPDATE users SET wallet = wallet + $1 WHERE id = $2",
+		batch.CoinsAmount, batch.UserId)
+	if err != nil {
+		bh.logger.Error("Error executing UPDATE", "error", err)
+		return
+	}
+	bh.logger.Info("User's wallet updated")
 }
